@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Abu Travels - Driver Trip Register</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .header {
+            background: white;
+            padding: 25px 30px;
+            border-radius: 20px;
+            margin-bottom: 25px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            color: #2D3748;
+            font-weight: 700;
+        }
+
+        .header .subtitle {
+            font-size: 14px;
+            color: #718096;
+            margin-top: 5px;
+        }
+
+        .logo {
+            font-size: 40px;
+        }
+
+        /* Trip Entry Form */
+        .trip-form {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            margin-bottom: 25px;
+        }
+
+        .form-title {
+            font-size: 22px;
+            font-weight: 600;
+            color: #2D3748;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 3px solid #667eea;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .form-group label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #4A5568;
+            margin-bottom: 8px;
+        }
+
+        .form-group label .required {
+            color: #E53E3E;
+        }
+
+        .form-group input,
+        .form-group select {
+            padding: 12px 15px;
+            border: 2px solid #E2E8F0;
+            border-radius: 10px;
+            font-size: 15px;
+            transition: all 0.3s;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-group input[readonly] {
+            background: #F7FAFC;
+            color: #718096;
+        }
+
+        .auto-calc {
+            background: #EBF8FF !important;
+            border-color: #90CDF4 !important;
+            font-weight: 600;
+            color: #2C5282;
+        }
+
+        /* Buttons */
+        .btn-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 25px;
+        }
+
+        .btn {
+            padding: 14px 30px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            flex: 1;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.5);
+        }
+
+        .btn-secondary {
+            background: #E2E8F0;
+            color: #4A5568;
+        }
+
+        .btn-secondary:hover {
+            background: #CBD5E0;
+        }
+
+        /* Trip List */
+        .trip-list {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .list-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .list-title {
+            font-size: 22px;
+            font-weight: 600;
+            color: #2D3748;
+        }
+
+        .trip-count {
+            background: #667eea;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .filter-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .filter-group input,
+        .filter-group select {
+            padding: 10px 15px;
+            border: 2px solid #E2E8F0;
+            border-radius: 10px;
+            font-size: 14px;
+        }
+
+        .filter-group input {
+            flex: 1;
+        }
+
+        .trip-card {
+            background: #F7FAFC;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-left: 5px solid #667eea;
+            transition: all 0.3s;
+        }
+
+        .trip-card:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .trip-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .trip-destination {
+            font-size: 18px;
+            font-weight: 700;
+            color: #2D3748;
+        }
+
+        .trip-date {
+            font-size: 13px;
+            color: #718096;
+            margin-top: 5px;
+        }
+
+        .trip-details {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .detail-item {
+            text-align: center;
+        }
+
+        .detail-label {
+            font-size: 12px;
+            color: #718096;
+            margin-bottom: 5px;
+        }
+
+        .detail-value {
+            font-size: 15px;
+            font-weight: 600;
+            color: #2D3748;
+        }
+
+        .trip-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 15px;
+            border-top: 2px solid #E2E8F0;
+        }
+
+        .profit-badge {
+            background: linear-gradient(135deg, #48BB78, #38A169);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .trip-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .icon-btn {
+            background: white;
+            border: 2px solid #E2E8F0;
+            padding: 8px 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 16px;
+        }
+
+        .icon-btn.edit:hover {
+            background: #EBF8FF;
+            border-color: #667eea;
+        }
+
+        .icon-btn.delete:hover {
+            background: #FFF5F5;
+            border-color: #FC8181;
+        }
+
+        /* Data Management */
+        .data-management {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            margin-bottom: 25px;
+        }
+
+        .management-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .btn-danger {
+            background: #FC8181;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #F56565;
+        }
+
+        .btn-success {
+            background: #48BB78;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #38A169;
+        }
+
+        .btn-info {
+            background: #4299E1;
+            color: white;
+        }
+
+        .btn-info:hover {
+            background: #3182CE;
+        }
+
+        /* Statistics */
+        .stats {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+            margin-bottom: 25px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+        }
+
+        .stat-card {
+            text-align: center;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 15px;
+            color: white;
+        }
+
+        .stat-icon {
+            font-size: 30px;
+            margin-bottom: 10px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        /* Success Message */
+        .success-message {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #48BB78;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(72, 187, 120, 0.4);
+            transform: translateX(400px);
+            transition: transform 0.3s;
+            z-index: 1000;
+        }
+
+        .success-message.show {
+            transform: translateX(0);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #718096;
+        }
+
+        .empty-state .icon {
+            font-size: 60px;
+            margin-bottom: 20px;
+        }
+
+        .empty-state h3 {
+            font-size: 20px;
+            margin-bottom: 10px;
+            color: #4A5568;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .form-grid,
+            .stats-grid,
+            .management-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .trip-details {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .btn-group {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div>
+                <h1>Abu Travels 🚗</h1>
+                <div class="subtitle">Driver Trip Register & Profit Tracker</div>
+            </div>
+            <div class="logo">🚕</div>
+        </div>
+
+        <!-- Statistics -->
+        <div class="stats">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon">📊</div>
+                    <div class="stat-value" id="statTrips">0</div>
+                    <div class="stat-label">Total Trips</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">🛣️</div>
+                    <div class="stat-value" id="statKm">0 km</div>
+                    <div class="stat-label">Total Distance</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">💰</div>
+                    <div class="stat-value" id="statIncome">₹0</div>
+                    <div class="stat-label">Total Income</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">✨</div>
+                    <div class="stat-value" id="statProfit">₹0</div>
+                    <div class="stat-label">Net Profit</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Trip Entry Form -->
+        <div class="trip-form">
+            <h2 class="form-title">➕ Add New Trip</h2>
+            <form id="tripForm">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Date <span class="required">*</span></label>
+                        <input type="date" id="tripDate" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Start Time <span class="required">*</span></label>
+                        <input type="time" id="startTime" required>
+                    </div>
+                    <div class="form-group">
+                        <label>End Time <span class="required">*</span></label>
+                        <input type="time" id="endTime" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Start KM <span class="required">*</span></label>
+                        <input type="number" id="startKm" step="0.1" required>
+                    </div>
+                    <div class="form-group">
+                        <label>End KM <span class="required">*</span></label>
+                        <input type="number" id="endKm" step="0.1" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Total KM (Auto)</label>
+                        <input type="number" id="totalKm" class="auto-calc" readonly>
+                    </div>
+                    <div class="form-group full-width">
+                        <label>Destination <span class="required">*</span></label>
+                        <input type="text" id="destination" placeholder="e.g., Airport, City Center, Hotel" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Petrol Cost</label>
+                        <input type="number" id="petrolCost" step="0.01" value="0">
+                    </div>
+                    <div class="form-group">
+                        <label>CNG Cost</label>
+                        <input type="number" id="cngCost" step="0.01" value="0">
+                    </div>
+                    <div class="form-group">
+                        <label>Trip Cost <span class="required">*</span></label>
+                        <input type="number" id="tripCost" step="0.01" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Commission</label>
+                        <input type="number" id="commission" step="0.01" value="0">
+                    </div>
+                    <div class="form-group">
+                        <label>Driver Salary</label>
+                        <input type="number" id="driverSalary" step="0.01" value="0">
+                    </div>
+                    <div class="form-group">
+                        <label>Net Amount (Auto)</label>
+                        <input type="number" id="netAmount" class="auto-calc" readonly>
+                    </div>
+                </div>
+                <div class="btn-group">
+                    <button type="submit" class="btn btn-primary">💾 Save Trip</button>
+                    <button type="button" class="btn btn-secondary" onclick="resetForm()">🔄 Reset</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Data Management -->
+        <div class="data-management">
+            <h2 class="form-title">📂 Data Management</h2>
+            <div class="management-grid">
+                <button class="btn btn-success" onclick="exportToExcel()">📊 Export to Excel</button>
+                <button class="btn btn-info" onclick="exportToJSON()">💾 Export JSON</button>
+                <button class="btn btn-info" onclick="importFromJSON()">📥 Import JSON</button>
+                <button class="btn btn-danger" onclick="clearAllData()">🔒 Clear All Data</button>
+            </div>
+            <input type="file" id="importFile" accept=".json" style="display: none;" onchange="handleImport(event)">
+        </div>
+
+        <!-- Trip List -->
+        <div class="trip-list">
+            <div class="list-header">
+                <h2 class="list-title">📋 Trip History</h2>
+                <div class="trip-count" id="tripCount">0 trips</div>
+            </div>
+            <div class="filter-group">
+                <input type="text" id="searchFilter" placeholder="🔍 Search destination..." oninput="filterTrips()">
+                <input type="date" id="dateFilter" onchange="filterTrips()">
+            </div>
+            <div id="tripsList"></div>
+        </div>
+    </div>
+
+    <!-- Success Message -->
+    <div class="success-message" id="successMessage">
+        <span id="successText">Success!</span>
+    </div>
+
+    <script>
+        let trips = [];
+        let editingIndex = -1;
+
+        // Load trips from localStorage
+        function loadTrips() {
+            const stored = localStorage.getItem('abuTravelsTrips');
+            if (stored) {
+                trips = JSON.parse(stored);
+            }
+        }
+
+        // Save trips to localStorage
+        function saveTrips() {
+            localStorage.setItem('abuTravelsTrips', JSON.stringify(trips));
+        }
+
+        // Initialize
+        loadTrips();
+        renderTrips();
+        updateStats();
+        setTodayDate();
+
+        // Set today's date
+        function setTodayDate() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('tripDate').value = today;
+        }
+
+        // Auto-calculate Total KM
+        document.getElementById('startKm').addEventListener('input', calculateTotalKm);
+        document.getElementById('endKm').addEventListener('input', calculateTotalKm);
+
+        function calculateTotalKm() {
+            const start = parseFloat(document.getElementById('startKm').value) || 0;
+            const end = parseFloat(document.getElementById('endKm').value) || 0;
+            const total = end - start;
+            document.getElementById('totalKm').value = total >= 0 ? total : 0;
+        }
+
+        // Auto-calculate Net Amount
+        document.getElementById('petrolCost').addEventListener('input', calculateNetAmount);
+        document.getElementById('cngCost').addEventListener('input', calculateNetAmount);
+        document.getElementById('tripCost').addEventListener('input', calculateNetAmount);
+        document.getElementById('commission').addEventListener('input', calculateNetAmount);
+        document.getElementById('driverSalary').addEventListener('input', calculateNetAmount);
+
+        function calculateNetAmount() {
+            const petrol = parseFloat(document.getElementById('petrolCost').value) || 0;
+            const cng = parseFloat(document.getElementById('cngCost').value) || 0;
+            const tripCost = parseFloat(document.getElementById('tripCost').value) || 0;
+            const commission = parseFloat(document.getElementById('commission').value) || 0;
+            const salary = parseFloat(document.getElementById('driverSalary').value) || 0;
+            
+            const netAmount = tripCost - petrol - cng - commission - salary;
+            document.getElementById('netAmount').value = netAmount.toFixed(2);
+        }
+
+        // Add Trip
+        document.getElementById('tripForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const trip = {
+                date: document.getElementById('tripDate').value,
+                startTime: document.getElementById('startTime').value,
+                endTime: document.getElementById('endTime').value,
+                startKm: parseFloat(document.getElementById('startKm').value),
+                endKm: parseFloat(document.getElementById('endKm').value),
+                totalKm: parseFloat(document.getElementById('totalKm').value),
+                destination: document.getElementById('destination').value,
+                petrolCost: parseFloat(document.getElementById('petrolCost').value) || 0,
+                cngCost: parseFloat(document.getElementById('cngCost').value) || 0,
+                tripCost: parseFloat(document.getElementById('tripCost').value),
+                commission: parseFloat(document.getElementById('commission').value) || 0,
+                driverSalary: parseFloat(document.getElementById('driverSalary').value) || 0,
+                netAmount: parseFloat(document.getElementById('netAmount').value)
+            };
+
+            if (editingIndex >= 0) {
+                trips[editingIndex] = trip;
+                editingIndex = -1;
+                showSuccess('Trip updated successfully!');
+            } else {
+                trips.unshift(trip);
+                showSuccess('Trip added successfully!');
+            }
+
+            saveTrips();
+            renderTrips();
+            updateStats();
+            resetForm();
+        });
+
+        // Render Trips
+        function renderTrips(filteredTrips = null) {
+            const tripsToRender = filteredTrips || trips;
+            const tripsList = document.getElementById('tripsList');
+            
+            if (tripsToRender.length === 0) {
+                tripsList.innerHTML = `
+                    <div class="empty-state">
+                        <div class="icon">📭</div>
+                        <h3>No trips found</h3>
+                        <p>${filteredTrips ? 'Try adjusting your filters' : 'Add your first trip using the form above'}</p>
+                    </div>
+                `;
+                return;
+            }
+
+            tripsList.innerHTML = tripsToRender.map((trip, index) => `
+                <div class="trip-card">
+                    <div class="trip-header">
+                        <div>
+                            <div class="trip-destination">📍 ${trip.destination}</div>
+                            <div class="trip-date">${formatDate(trip.date)} • ${trip.startTime} - ${trip.endTime}</div>
+                        </div>
+                    </div>
+                    <div class="trip-details">
+                        <div class="detail-item">
+                            <div class="detail-label">Distance</div>
+                            <div class="detail-value">${trip.totalKm} km</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Trip Cost</div>
+                            <div class="detail-value">₹${trip.tripCost}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Fuel Cost</div>
+                            <div class="detail-value">₹${trip.petrolCost + trip.cngCost}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Commission</div>
+                            <div class="detail-value">₹${trip.commission}</div>
+                        </div>
+                    </div>
+                    <div class="trip-footer">
+                        <div class="profit-badge">Net: ₹${trip.netAmount}</div>
+                        <div class="trip-actions">
+                            <button class="icon-btn edit" onclick="editTrip(${trips.indexOf(trip)})">✏️</button>
+                            <button class="icon-btn delete" onclick="deleteTrip(${trips.indexOf(trip)})">🗑️</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Update Stats
+        function updateStats() {
+            const totalTrips = trips.length;
+            const totalKm = trips.reduce((sum, t) => sum + t.totalKm, 0);
+            const totalIncome = trips.reduce((sum, t) => sum + t.tripCost, 0);
+            const totalProfit = trips.reduce((sum, t) => sum + t.netAmount, 0);
+
+            document.getElementById('statTrips').textContent = totalTrips;
+            document.getElementById('statKm').textContent = totalKm.toLocaleString() + ' km';
+            document.getElementById('statIncome').textContent = '₹' + totalIncome.toLocaleString();
+            document.getElementById('statProfit').textContent = '₹' + totalProfit.toLocaleString();
+            document.getElementById('tripCount').textContent = totalTrips + ' trips';
+        }
+
+        // Filter Trips
+        function filterTrips() {
+            const searchTerm = document.getElementById('searchFilter').value.toLowerCase();
+            const dateFilter = document.getElementById('dateFilter').value;
+
+            let filtered = trips;
+
+            if (searchTerm) {
+                filtered = filtered.filter(t => t.destination.toLowerCase().includes(searchTerm));
+            }
+
+            if (dateFilter) {
+                filtered = filtered.filter(t => t.date === dateFilter);
+            }
+
+            renderTrips(filtered);
+        }
+
+        // Edit Trip
+        function editTrip(index) {
+            const trip = trips[index];
+            editingIndex = index;
+
+            document.getElementById('tripDate').value = trip.date;
+            document.getElementById('startTime').value = trip.startTime;
+            document.getElementById('endTime').value = trip.endTime;
+            document.getElementById('startKm').value = trip.startKm;
+            document.getElementById('endKm').value = trip.endKm;
+            document.getElementById('totalKm').value = trip.totalKm;
+            document.getElementById('destination').value = trip.destination;
+            document.getElementById('petrolCost').value = trip.petrolCost;
+            document.getElementById('cngCost').value = trip.cngCost;
+            document.getElementById('tripCost').value = trip.tripCost;
+            document.getElementById('commission').value = trip.commission;
+            document.getElementById('driverSalary').value = trip.driverSalary;
+            document.getElementById('netAmount').value = trip.netAmount;
+
+            document.querySelector('.form-title').textContent = '✏️ Edit Trip';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Delete Trip
+        function deleteTrip(index) {
+            if (confirm('Are you sure you want to delete this trip?')) {
+                trips.splice(index, 1);
+                saveTrips();
+                renderTrips();
+                updateStats();
+                showSuccess('Trip deleted successfully!');
+            }
+        }
+
+        // Reset Form
+        function resetForm() {
+            document.getElementById('tripForm').reset();
+            setTodayDate();
+            document.getElementById('totalKm').value = 0;
+            document.getElementById('netAmount').value = 0;
+            editingIndex = -1;
+            document.querySelector('.form-title').textContent = '➕ Add New Trip';
+        }
+
+        // Show Success Message
+        function showSuccess(message) {
+            const successMsg = document.getElementById('successMessage');
+            document.getElementById('successText').textContent = message;
+            successMsg.classList.add('show');
+            setTimeout(() => {
+                successMsg.classList.remove('show');
+            }, 3000);
+        }
+
+        // Format Date
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('en-US', { 
+                year: 'numeric', 
+                month: 'short', 
+                day: 'numeric' 
+            });
+        }
+
+        // Export to Excel
+        function exportToExcel() {
+            if (trips.length === 0) {
+                alert('No trips to export!');
+                return;
+            }
+
+            // Prepare data for Excel
+            const excelData = trips.map(trip => ({
+                'Date': formatDate(trip.date),
+                'Start Time': trip.startTime,
+                'End Time': trip.endTime,
+                'Destination': trip.destination,
+                'Start KM': trip.startKm,
+                'End KM': trip.endKm,
+                'Total KM': trip.totalKm,
+                'Trip Cost': trip.tripCost,
+                'Petrol Cost': trip.petrolCost,
+                'CNG Cost': trip.cngCost,
+                'Total Fuel Cost': trip.petrolCost + trip.cngCost,
+                'Commission': trip.commission,
+                'Driver Salary': trip.driverSalary,
+                'Net Amount': trip.netAmount
+            }));
+
+            // Create workbook and worksheet
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.json_to_sheet(excelData);
+
+            // Set column widths
+            ws['!cols'] = [
+                {wch: 12}, {wch: 10}, {wch: 10}, {wch: 25}, {wch: 10}, 
+                {wch: 10}, {wch: 10}, {wch: 12}, {wch: 12}, {wch: 10},
+                {wch: 15}, {wch: 12}, {wch: 13}, {wch: 12}
+            ];
+
+            // Add worksheet to workbook
+            XLSX.utils.book_append_sheet(wb, ws, 'Trips');
+
+            // Generate filename with current date
+            const filename = `Abu_Travels_Trips_${new Date().toISOString().split('T')[0]}.xlsx`;
+
+            // Save file
+            XLSX.writeFile(wb, filename);
+            showSuccess('Excel file exported successfully!');
+        }
+
+        // Export to JSON
+        function exportToJSON() {
+            const dataStr = JSON.stringify(trips, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `abu_travels_trips_${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showSuccess('Data exported successfully!');
+        }
+
+        // Import from JSON
+        function importFromJSON() {
+            document.getElementById('importFile').click();
+        }
+
+        function handleImport(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (Array.isArray(imported)) {
+                        if (confirm(`Import ${imported.length} trips? This will replace current data.`)) {
+                            trips = imported;
+                            saveTrips();
+                            renderTrips();
+                            updateStats();
+                            showSuccess('Data imported successfully!');
+                        }
+                    } else {
+                        alert('Invalid file format');
+                    }
+                } catch (error) {
+                    alert('Error reading file: ' + error.message);
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        // Clear All Data with Password Protection
+        function clearAllData() {
+            const password = prompt('🔒 Enter password to clear all data:');
+            
+            if (password === null) {
+                return; // User cancelled
+            }
+            
+            if (password !== '2190') {
+                alert('❌ Incorrect password! Access denied.');
+                return;
+            }
+            
+            if (confirm('Are you sure you want to delete ALL trips? This cannot be undone!')) {
+                if (confirm('Really delete everything? Last chance!')) {
+                    trips = [];
+                    saveTrips();
+                    renderTrips();
+                    updateStats();
+                    showSuccess('All data cleared!');
+                }
+            }
+        }
+    </script>
+</body>
+</html>
